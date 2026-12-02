@@ -16,6 +16,10 @@ This is a maintained fork of [ArkServerApi/AsaApiLoader](https://github.com/ArkS
 - **Releases:** the GitHub Actions workflow works again (it used retired actions) and publishes a release for each `v*` tag.
 - **Version information:** both binaries show their version under Properties > Details. *(This fork only.)*
 
+### Testing
+
+How this fork is tested: the test procedure, the game and API builds, every plugin on the test and live servers with its version, the results for each change, and what is not covered. See [TESTING.md](TESTING.md).
+
 ### Files in a release
 
 | File | Use |

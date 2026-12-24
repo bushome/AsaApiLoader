@@ -1,8 +1,8 @@
 // Version information shown in the file's Properties > Details tab.
 #include <winres.h>
 
-#define LOADER_VERSION_NUM 1,1,0,0
-#define LOADER_VERSION_STR "1.1.0"
+#define LOADER_VERSION_NUM 2,0,0,0
+#define LOADER_VERSION_STR "2.0.0"
 
 VS_VERSION_INFO VERSIONINFO
  FILEVERSION LOADER_VERSION_NUM

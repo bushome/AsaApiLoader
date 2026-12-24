@@ -1,6 +1,5 @@
 #include <filesystem>
 #include <Windows.h>
-#include <iostream>
 #include <string>
 
 std::filesystem::path get_exe_path()
@@ -58,6 +57,60 @@ LPCSTR import_names[] = {
 	"VerLanguageNameW", "VerQueryValueA", "VerQueryValueW"
 };
 
+// The API's own log doesn't exist when it can't be loaded, so the reason goes into a file of its own
+void report_failure(const char* reason, DWORD error)
+{
+	SYSTEMTIME time{};
+	GetLocalTime(&time);
+
+	char message[1024];
+	const int length = wsprintfA(message, "%04u-%02u-%02u %02u:%02u:%02u  %s (error %lu)\r\n", time.wYear, time.wMonth,
+		time.wDay, time.wHour, time.wMinute, time.wSecond, reason, error);
+
+	OutputDebugStringA(message);
+
+	const std::wstring log_dir = (get_exe_path()/"logs").native();
+	CreateDirectoryW(log_dir.c_str(), nullptr);
+
+	const HANDLE file = CreateFileW((log_dir + L"\\AsaApiLoader.log").c_str(), FILE_APPEND_DATA, FILE_SHARE_READ, nullptr,
+		OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+	if (file == INVALID_HANDLE_VALUE)
+		return;
+
+	DWORD written = 0;
+	WriteFile(file, message, length, &written, nullptr);
+	CloseHandle(file);
+}
+
+// Without the API the server still starts, the same as without this DLL. Refusing would only show the operator a Windows
+// error code, because this runs while the server is being loaded.
+void load_api()
+{
+	const std::wstring dll_name = find_dll().native();
+	m_hinst_asa_api_dll = LoadLibraryW(dll_name.c_str());
+	if (m_hinst_asa_api_dll == nullptr)
+	{
+		const DWORD error = GetLastError();
+		const bool missing = GetFileAttributesW(dll_name.c_str()) == INVALID_FILE_ATTRIBUTES;
+		report_failure(missing
+			? "ArkApi\\AsaApi.dll is missing. The server runs without the API and its plugins"
+			: "ArkApi\\AsaApi.dll could not be loaded. The server runs without the API and its plugins. "
+			  "Error 126 or 127 usually means that the Visual C++ runtime is missing or too old", error);
+		return;
+	}
+
+	using InitFuncType = void (*)();
+	const auto init_api = reinterpret_cast<InitFuncType>(reinterpret_cast<void*>(GetProcAddress(m_hinst_asa_api_dll, "InitApi")));
+	if (init_api == nullptr)
+	{
+		report_failure("ArkApi\\AsaApi.dll has no InitApi, so it isn't a version this DLL can start. "
+			"The server runs without the API and its plugins", GetLastError());
+		return;
+	}
+
+	init_api();
+}
+
 BOOL WINAPI DllMain(HINSTANCE hinst_dll, DWORD fdw_reason, LPVOID)
 {
 	if (fdw_reason == DLL_PROCESS_ATTACH)
@@ -74,15 +127,7 @@ BOOL WINAPI DllMain(HINSTANCE hinst_dll, DWORD fdw_reason, LPVOID)
 			mProcs[i] = reinterpret_cast<UINT_PTR>(GetProcAddress(m_hinst_version_dll, import_names[i]));
 		}
 
-		std::wstring dllName = find_dll().native();
-		m_hinst_asa_api_dll = LoadLibraryW(dllName.c_str());
-		if (m_hinst_asa_api_dll == nullptr)
-			return FALSE;
-
-		using InitFuncType = void (*)();
-		InitFuncType InitApi = reinterpret_cast<InitFuncType>(GetProcAddress(m_hinst_asa_api_dll, "InitApi"));
-		if (InitApi)
-			InitApi();
+		load_api();
 	}
 
 	return TRUE;

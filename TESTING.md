@@ -15,4 +15,5 @@ The loader starts the ARK: Survival Ascended dedicated server and injects AsaApi
 ## Not covered
 
 - An install path longer than 260 characters. The buffer change (it now grows until the path fits) was checked by reading the code, not by running from such a path.
+- `Version.dll` 2.0.0 without `AsaApi.dll` was checked with a small stand-in program, not with the server.
 - The `Version.dll` side loader was built and released, but this server starts through `AsaApiLoader.exe`.

@@ -14,6 +14,7 @@ Each change has its own page in [docs/changes](docs/changes/README.md).
 **Bug fixes**
 
 - Long install paths work; a failed API initialisation says what failed; launch failures exit with code 1 so restart scripts and server managers can tell. [Details](docs/changes/launch-and-errors.md)
+- With `Version.dll`, a missing or broken `ArkApi\AsaApi.dll` no longer keeps the server from starting: it runs without the API, and `logs\AsaApiLoader.log` says why. [Details](docs/changes/side-loader-without-api.md)
 
 **Build and releases**
 

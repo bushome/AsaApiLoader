@@ -7,6 +7,7 @@ New changes get a page here when they are added.
 ## Bug fixes
 
 - [Long install paths, clearer errors, exit codes for restart scripts](launch-and-errors.md)
+- [`Version.dll`: the server starts without the API, and a log says why](side-loader-without-api.md)
 
 ## Build and releases
 
